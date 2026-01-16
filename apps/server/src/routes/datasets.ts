@@ -119,13 +119,13 @@ export async function registerDatasetRoutes(app: FastifyInstance) {
     }
 
     const contract = await prisma.toolContract.findFirst({
-      where: { appId: appRecord.id },
+      where: { appId: appRecord.id, kind: 'custom' },
       orderBy: { createdAt: 'desc' }
     });
 
     if (!contract) {
       reply.code(400);
-      return { message: 'No tool contract available for generation.' };
+      return { message: 'No custom tool contract available for generation.' };
     }
 
     const specSchema = z.object({
@@ -145,7 +145,17 @@ export async function registerDatasetRoutes(app: FastifyInstance) {
       )
     });
 
-    const spec = specSchema.parse(contract.specJson) as ToolContractSpec;
+    let spec: ToolContractSpec;
+    try {
+      spec = specSchema.parse(contract.specJson) as ToolContractSpec;
+    } catch {
+      reply.code(400);
+      return { message: 'Contract schema is missing required entities for data generation.' };
+    }
+    if (spec.entities.length === 0) {
+      reply.code(400);
+      return { message: 'Contract schema must define at least one entity.' };
+    }
     const generator = getDatasetGenerator();
     const generated = await generator.generate(spec, {
       scenario: payload.scenario,

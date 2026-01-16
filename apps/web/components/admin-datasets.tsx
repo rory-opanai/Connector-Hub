@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import type { Dataset, Tenant } from '@connector-hub/shared';
+import type { Dataset, Tenant, ToolContract } from '@connector-hub/shared';
 import { Card, Input } from '@connector-hub/ui';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3001';
@@ -10,14 +11,16 @@ interface AdminDatasetsProps {
   slug: string;
   tenants: Tenant[];
   datasets: Dataset[];
+  contracts: ToolContract[];
 }
 
 const scaleOptions = ['small', 'medium', 'large'] as const;
 
-export function AdminDatasets({ slug, tenants, datasets }: AdminDatasetsProps) {
+export function AdminDatasets({ slug, tenants, datasets, contracts }: AdminDatasetsProps) {
   const [selectedTenantId, setSelectedTenantId] = useState(tenants[0]?.id ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const hasCustomContract = contracts.some((contract) => contract.kind === 'custom');
 
   const filtered = useMemo(
     () => datasets.filter((dataset) => !selectedTenantId || dataset.tenantId === selectedTenantId),
@@ -52,7 +55,16 @@ export function AdminDatasets({ slug, tenants, datasets }: AdminDatasetsProps) {
       });
 
       if (!response.ok) {
-        throw new Error(`Generate failed (${response.status})`);
+        let message = `Generate failed (${response.status})`;
+        try {
+          const data = (await response.json()) as { message?: string };
+          if (data?.message) {
+            message = data.message;
+          }
+        } catch {
+          // ignore JSON parse errors
+        }
+        throw new Error(message);
       }
 
       await refresh();
@@ -196,6 +208,14 @@ export function AdminDatasets({ slug, tenants, datasets }: AdminDatasetsProps) {
         {tenants.length === 0 ? (
           <p className="mt-3 text-sm text-slate-500">Create a tenant first to generate data.</p>
         ) : null}
+        {!hasCustomContract ? (
+          <p className="mt-3 text-sm text-amber-600">
+            Add a custom tool contract before generating data.{' '}
+            <Link href={`/admin/apps/${slug}/contracts`} className="font-semibold underline">
+              Go to contracts
+            </Link>
+          </p>
+        ) : null}
         <form className="mt-4 grid gap-4 md:grid-cols-2" onSubmit={handleGenerate}>
           <label className="text-sm font-semibold text-slate-700">
             Scenario name
@@ -235,7 +255,7 @@ export function AdminDatasets({ slug, tenants, datasets }: AdminDatasetsProps) {
             <button
               type="submit"
               className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
-              disabled={saving}
+              disabled={saving || tenants.length === 0 || !hasCustomContract}
             >
               {saving ? 'Generating…' : 'Generate dataset'}
             </button>

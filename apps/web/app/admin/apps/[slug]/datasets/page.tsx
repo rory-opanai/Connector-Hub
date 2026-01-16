@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AdminDatasets } from '@/components/admin-datasets';
-import { fetchApp, fetchDatasets, fetchTenants } from '@/lib/api';
+import { fetchApp, fetchContracts, fetchDatasets, fetchTenants } from '@/lib/api';
 
 interface AdminDatasetsPageProps {
   params: { slug: string };
@@ -15,6 +15,7 @@ export default async function AdminDatasetsPage({ params }: AdminDatasetsPagePro
 
   const tenants = await fetchTenants().catch(() => []);
   const datasets = await fetchDatasets(params.slug).catch(() => []);
+  const contracts = await fetchContracts(params.slug).catch(() => []);
 
   return (
     <div className="space-y-6">
@@ -25,7 +26,7 @@ export default async function AdminDatasetsPage({ params }: AdminDatasetsPagePro
         </Link>
       </div>
 
-      <AdminDatasets slug={app.slug} tenants={tenants} datasets={datasets} />
+      <AdminDatasets slug={app.slug} tenants={tenants} datasets={datasets} contracts={contracts} />
     </div>
   );
 }

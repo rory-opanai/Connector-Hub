@@ -13,7 +13,9 @@ export async function registerUploadRoutes(app: FastifyInstance) {
 
     const extension = path.extname(data.filename) || '.png';
     const fileName = `${crypto.randomUUID()}${extension}`;
-    const target = path.join(process.cwd(), 'uploads', fileName);
+    const uploadsDir = path.join(process.cwd(), 'uploads');
+    await fs.mkdir(uploadsDir, { recursive: true });
+    const target = path.join(uploadsDir, fileName);
 
     await fs.writeFile(target, await data.toBuffer());
 

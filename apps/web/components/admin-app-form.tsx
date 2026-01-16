@@ -6,6 +6,7 @@ import type { App } from '@connector-hub/shared';
 import { Card, Input } from '@connector-hub/ui';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3001';
+const CATEGORY_OPTIONS = ['Productivity', 'Business', 'Dev Tools', 'Other'] as const;
 
 interface AdminAppFormProps {
   initial?: Partial<App>;
@@ -16,6 +17,14 @@ export function AdminAppForm({ initial = {}, mode }: AdminAppFormProps) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const initialCategory = initial.category ?? '';
+  const categoryIsStandard = CATEGORY_OPTIONS.includes(initialCategory as (typeof CATEGORY_OPTIONS)[number]);
+  const [categorySelection, setCategorySelection] = useState<string>(
+    categoryIsStandard ? initialCategory : initialCategory ? 'Custom' : CATEGORY_OPTIONS[0]
+  );
+  const [customCategory, setCustomCategory] = useState<string>(categoryIsStandard ? '' : initialCategory);
+  const [iconUrl, setIconUrl] = useState(initial.iconUrl ?? '');
+  const [uploading, setUploading] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,18 +33,29 @@ export function AdminAppForm({ initial = {}, mode }: AdminAppFormProps) {
 
     const form = event.currentTarget;
     const formData = new FormData(form);
+    const selectedCategory = String(formData.get('category') ?? '');
+    const resolvedCategory =
+      selectedCategory === 'Custom'
+        ? String(formData.get('categoryCustom') ?? '').trim()
+        : selectedCategory.trim();
+
+    if (!resolvedCategory) {
+      setError('Please select a category or enter a custom category.');
+      setSaving(false);
+      return;
+    }
 
     const payload = {
       name: String(formData.get('name') ?? ''),
       slug: String(formData.get('slug') ?? ''),
       description: String(formData.get('description') ?? ''),
       tagline: String(formData.get('tagline') ?? ''),
-      category: String(formData.get('category') ?? ''),
+      category: resolvedCategory,
       capabilities: String(formData.get('capabilities') ?? '')
         .split(',')
         .map((item) => item.trim())
         .filter(Boolean),
-      iconUrl: String(formData.get('iconUrl') ?? '') || null,
+      iconUrl: iconUrl.trim() || null,
       version: String(formData.get('version') ?? ''),
       privacyPolicyUrl: String(formData.get('privacyPolicyUrl') ?? '') || null,
       termsUrl: String(formData.get('termsUrl') ?? '') || null,
@@ -61,6 +81,32 @@ export function AdminAppForm({ initial = {}, mode }: AdminAppFormProps) {
       setError(err instanceof Error ? err.message : 'Failed to save app');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleIconUpload(file: File) {
+    setUploading(true);
+    setError(null);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const response = await fetch(`${API_BASE}/api/uploads`, {
+        method: 'POST',
+        body
+      });
+      if (!response.ok) {
+        throw new Error(`Upload failed (${response.status})`);
+      }
+      const data = (await response.json()) as { url?: string };
+      if (!data.url) {
+        throw new Error('Upload failed: missing URL');
+      }
+      const resolvedUrl = data.url.startsWith('http') ? data.url : `${API_BASE}${data.url}`;
+      setIconUrl(resolvedUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to upload icon');
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -109,9 +155,35 @@ export function AdminAppForm({ initial = {}, mode }: AdminAppFormProps) {
           </label>
           <label className="text-sm font-semibold text-slate-700">
             Category
-            <Input name="category" defaultValue={initial.category ?? ''} required />
+            <select
+              name="category"
+              className="mt-2 h-10 w-full rounded-full border border-slate-200 bg-white px-3 text-sm"
+              value={categorySelection}
+              onChange={(event) => setCategorySelection(event.target.value)}
+              required
+            >
+              {CATEGORY_OPTIONS.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+              <option value="Custom">Custom</option>
+            </select>
           </label>
         </div>
+
+        {categorySelection === 'Custom' ? (
+          <label className="text-sm font-semibold text-slate-700">
+            Custom category
+            <Input
+              name="categoryCustom"
+              value={customCategory}
+              onChange={(event) => setCustomCategory(event.target.value)}
+              placeholder="Enter a category"
+              required
+            />
+          </label>
+        ) : null}
 
         <label className="text-sm font-semibold text-slate-700">
           Capabilities (comma separated)
@@ -123,10 +195,45 @@ export function AdminAppForm({ initial = {}, mode }: AdminAppFormProps) {
         </label>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="text-sm font-semibold text-slate-700">
-            Icon URL
-            <Input name="iconUrl" defaultValue={initial.iconUrl ?? ''} />
-          </label>
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-700">
+              Icon URL
+              <Input
+                name="iconUrl"
+                value={iconUrl}
+                onChange={(event) => setIconUrl(event.target.value)}
+                placeholder="https://... or upload below"
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+              <input
+                type="file"
+                accept="image/*"
+                className="text-xs"
+                disabled={uploading}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) {
+                    void handleIconUpload(file);
+                    event.target.value = '';
+                  }
+                }}
+              />
+              {uploading ? <span>Uploading…</span> : null}
+              {iconUrl ? (
+                <span className="flex items-center gap-2">
+                  <img src={iconUrl} alt="" className="h-6 w-6 rounded-full object-contain" />
+                  <button
+                    type="button"
+                    className="rounded-full border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600"
+                    onClick={() => setIconUrl('')}
+                  >
+                    Clear
+                  </button>
+                </span>
+              ) : null}
+            </div>
+          </div>
           <label className="text-sm font-semibold text-slate-700">
             Version
             <Input name="version" defaultValue={initial.version ?? '0.1.0'} required />

@@ -11,6 +11,13 @@ const listQuerySchema = z.object({
   category: z.string().optional()
 });
 
+const iconRefSchema = z
+  .string()
+  .min(1)
+  .refine((value) => value.startsWith('/') || value.startsWith('http://') || value.startsWith('https://'), {
+    message: 'Invalid icon reference'
+  });
+
 const appInputSchema = z.object({
   name: z.string().min(1),
   slug: z.string().min(1),
@@ -18,7 +25,7 @@ const appInputSchema = z.object({
   tagline: z.string().optional().nullable(),
   category: z.string().min(1),
   capabilities: z.array(z.string()),
-  iconUrl: z.string().url().optional().nullable(),
+  iconUrl: iconRefSchema.optional().nullable(),
   version: z.string().min(1),
   privacyPolicyUrl: z.string().url().optional().nullable(),
   termsUrl: z.string().url().optional().nullable(),

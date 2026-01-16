@@ -16,6 +16,13 @@ export const previewManifestSchema = z.object({
   bannerImageUrl: z.string().url().optional()
 });
 
+const iconRefSchema = z
+  .string()
+  .min(1)
+  .refine((value) => value.startsWith('/') || value.startsWith('http://') || value.startsWith('https://'), {
+    message: 'Invalid icon reference'
+  });
+
 export const appSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
@@ -24,7 +31,7 @@ export const appSchema = z.object({
   tagline: z.string().optional().nullable(),
   category: z.string(),
   capabilities: z.array(z.string()),
-  iconUrl: z.string().url().optional().nullable(),
+  iconUrl: iconRefSchema.optional().nullable(),
   version: z.string(),
   privacyPolicyUrl: z.string().url().optional().nullable(),
   termsUrl: z.string().url().optional().nullable(),
