@@ -4,7 +4,8 @@ import { useState } from 'react';
 import type { ToolContract } from '@connector-hub/shared';
 import { Card, Input } from '@connector-hub/ui';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3001';
+// If NEXT_PUBLIC_API_BASE_URL is unset, default to same-origin (works on Vercel with rewrites or co-located API routes).
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
 
 interface AdminContractsProps {
   slug: string;

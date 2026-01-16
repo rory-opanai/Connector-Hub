@@ -12,7 +12,11 @@ import {
   type Tenant
 } from '@connector-hub/shared';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3001';
+// Server-side fetches need an absolute URL. Prefer an explicit API base, otherwise fall back to the current Vercel
+// deployment origin (useful when proxying /api to another origin via Vercel/Next rewrites).
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3001');
 
 export interface AppQuery {
   search?: string;

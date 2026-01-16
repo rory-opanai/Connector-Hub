@@ -1,5 +1,18 @@
 # ExecPlans
 
+## 2026-01-16 — Fix Vercel build + API base defaults
+
+### Goal
+- Unblock Vercel builds by syncing `pnpm-lock.yaml` with workspace deps.
+- Ensure the web app does not default to `http://localhost:3001` in production when `NEXT_PUBLIC_API_BASE_URL` is unset.
+
+### Scope
+- Update `pnpm-lock.yaml` to include missing server deps referenced by TypeScript build.
+- Update web API base defaults (client: same-origin; server: use `VERCEL_URL` origin fallback).
+
+### Status
+- completed
+
 ## 2026-01-16 — Push initial codebase to GitHub
 
 ### Goal

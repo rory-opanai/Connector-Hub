@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import type { App } from '@connector-hub/shared';
 import { Card, Input } from '@connector-hub/ui';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3001';
+// If NEXT_PUBLIC_API_BASE_URL is unset, default to same-origin (works on Vercel with rewrites or co-located API routes).
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
 const CATEGORY_OPTIONS = ['Productivity', 'Business', 'Dev Tools', 'Other'] as const;
 
 interface AdminAppFormProps {
@@ -222,6 +223,7 @@ export function AdminAppForm({ initial = {}, mode }: AdminAppFormProps) {
               {uploading ? <span>Uploading…</span> : null}
               {iconUrl ? (
                 <span className="flex items-center gap-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={iconUrl} alt="" className="h-6 w-6 rounded-full object-contain" />
                   <button
                     type="button"
