@@ -3,6 +3,7 @@ import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import path from 'path';
+import fs from 'fs';
 import { registerHealthRoutes } from './routes/health';
 import { registerAppRoutes } from './routes/apps';
 import { registerContractRoutes } from './routes/contracts';
@@ -19,8 +20,11 @@ export async function buildServer() {
 
   await app.register(cors, { origin: true });
   await app.register(multipart);
+
+  const uploadsRoot = process.env.UPLOADS_DIR ?? path.join(process.cwd(), 'uploads');
+  fs.mkdirSync(uploadsRoot, { recursive: true });
   await app.register(fastifyStatic, {
-    root: path.join(process.cwd(), 'uploads'),
+    root: uploadsRoot,
     prefix: '/uploads/'
   });
   await registerHealthRoutes(app);

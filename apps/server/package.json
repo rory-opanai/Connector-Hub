@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "clean": "rm -rf dist",
+    "postinstall": "prisma generate --schema prisma/schema.prisma",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "mcp:smoke": "tsx scripts/mcp-smoke.ts"

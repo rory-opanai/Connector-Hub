@@ -13,6 +13,20 @@
 ### Status
 - completed
 
+## 2026-01-16 — Deploy `apps/server` to Vercel (serverless)
+
+### Goal
+- Make the Fastify API deployable on Vercel by running it as a Serverless Function (no `listen()`).
+
+### Scope
+- Add a Vercel Function entrypoint that adapts Fastify to `(req, res)`.
+- Add `apps/server/vercel.json` routing all paths to that function.
+- Make uploads use `UPLOADS_DIR` so Vercel can use `/tmp/uploads`.
+- Avoid loading `.env.example` in production (forces real `DATABASE_URL` on Vercel).
+
+### Status
+- completed
+
 ## 2026-01-16 — Push initial codebase to GitHub
 
 ### Goal

@@ -7,14 +7,14 @@ const cwd = process.cwd();
 const envPath = path.join(cwd, '.env');
 const examplePath = path.join(cwd, '.env.example');
 
+const isProd = process.env.NODE_ENV === 'production';
+
 if (fs.existsSync(envPath)) {
   dotenv.config({ path: envPath });
-} else if (fs.existsSync(examplePath)) {
+} else if (!isProd && fs.existsSync(examplePath)) {
   dotenv.config({ path: examplePath });
   console.warn('[connector-hub] Using .env.example defaults for local dev.');
 }
-
-const isProd = process.env.NODE_ENV === 'production';
 const databaseUrlSchema = isProd
   ? z.string().min(1)
   : z.string().default('postgresql://connectorhub:connectorhub@localhost:5433/connectorhub');
