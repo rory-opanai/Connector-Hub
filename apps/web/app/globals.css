@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-slate-50 text-ink-900;
+  background-image: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.18), transparent 55%),
+    radial-gradient(circle at 80% 0%, rgba(129, 140, 248, 0.2), transparent 45%),
+    radial-gradient(circle at 50% 100%, rgba(14, 116, 144, 0.1), transparent 60%);
+  min-height: 100vh;
+}
+
+::selection {
+  background: rgba(14, 116, 144, 0.2);
+}

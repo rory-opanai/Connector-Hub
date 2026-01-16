@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: connectorhub-postgres
+    environment:
+      POSTGRES_USER: connectorhub
+      POSTGRES_PASSWORD: connectorhub
+      POSTGRES_DB: connectorhub
+    ports:
+      - "5433:5432"
+    volumes:
+      - connectorhub_pgdata:/var/lib/postgresql/data
+volumes:
+  connectorhub_pgdata:

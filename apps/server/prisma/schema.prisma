@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ToolContractKind {
+  openapi
+  mcp_tools
+  custom
+}
+
+enum TenantPurpose {
+  shared_demo
+  per_customer
+  per_se
+}
+
+model App {
+  id              String         @id @default(uuid())
+  name            String
+  slug            String         @unique
+  description     String
+  tagline         String?
+  category        String
+  capabilities    String[]
+  iconUrl         String?
+  version         String
+  privacyPolicyUrl String?
+  termsUrl        String?
+  websiteUrl      String?
+  previewManifest Json?
+  isDemo          Boolean        @default(true)
+  internalNotes   String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  toolContracts   ToolContract[]
+  datasets        Dataset[]
+}
+
+model ToolContract {
+  id        String          @id @default(uuid())
+  appId     String
+  app       App             @relation(fields: [appId], references: [id], onDelete: Cascade)
+  kind      ToolContractKind
+  specJson  Json
+  version   String
+  createdAt DateTime        @default(now())
+}
+
+model Tenant {
+  id        String       @id @default(uuid())
+  name      String
+  purpose   TenantPurpose
+  createdAt DateTime     @default(now())
+
+  datasets  Dataset[]
+}
+
+model Dataset {
+  id            String   @id @default(uuid())
+  appId         String
+  app           App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name          String
+  json          Json
+  schemaVersion String
+  summary       String?
+  generationMetadata Json?
+  baselineJson  Json?
+  baselineSummary String?
+  createdAt     DateTime @default(now())
+}
